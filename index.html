@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — SiteFlow</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title">Dashboard</span>
+      <div class="topbar-right">
+        <a href="new-site.html" class="btn-sec">+ New site</a>
+        <a href="new-task.html" class="btn-primary">+ New task</a>
+      </div>
+    </header>
+    <div id="content">
+      <div class="stats-row" id="stats-row"></div>
+      <div class="sec-head">Construction sites <a href="new-site.html" class="btn-sec" style="font-size:12px;padding:4px 10px">+ Add site</a></div>
+      <div class="sites-grid" id="sites-grid"></div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+const statusTagMap = { Active:'tag-status-active', Planning:'tag-status-planning', 'On hold':'tag-status-hold', Completed:'tag-status-completed' };
+
+async function init() {
+  await loadAllData();
+  initSidebar('dashboard');
+
+  const tot  = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const crit = tasks.filter(t => t.priority === 'critical' && !t.done).length;
+  const tod  = tasks.filter(t => (t.date||'').split('T')[0] === TODAY && !t.done).length;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total tasks</div><div class="stat-val">${tot}</div><div class="stat-sub">${done} completed</div></div>
+    <div class="stat-card"><div class="stat-label">Active sites</div><div class="stat-val">${sites.filter(s=>s.status==='Active').length}</div><div class="stat-sub">of ${sites.length} total</div></div>
+    <div class="stat-card"><div class="stat-label">Due today</div><div class="stat-val">${tod}</div><div class="stat-sub">tasks pending</div></div>
+    <div class="stat-card"><div class="stat-label">Critical</div><div class="stat-val" style="color:var(--red)">${crit}</div><div class="stat-sub">need attention</div></div>`;
+
+  document.getElementById('sites-grid').innerHTML = sites.map(s => {
+    const c   = CM[s.color] || CM.blue;
+    const cnt = tasks.filter(t => t.site_id === s.id && !t.done).length;
+    const dn  = tasks.filter(t => t.site_id === s.id && t.done).length;
+    const cr  = tasks.filter(t => t.site_id === s.id && t.priority === 'critical' && !t.done).length;
+    return `<a href="site.html?id=${s.id}" class="site-card">
+      <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px">
+        <div class="site-icon" style="background:${c.bg};color:${c.text}">&#9635;</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text-1)">${s.name}</div><div style="font-size:11px;color:var(--text-3)">${s.location||''}</div></div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        <span class="tag ${statusTagMap[s.status]||''}">${s.status}</span>
+        <span class="tag tag-type">${cnt} open</span>
+        ${cr>0?`<span class="tag tag-critical">${cr} critical</span>`:''}
+        ${s.visit_time?`<span class="tag tag-visit">&#9654; ${fmtTime(s.visit_time)}</span>`:''}
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${s.progress||0}%;background:${c.fill}"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)"><span>${s.progress||0}% complete</span><span>${dn} done</span></div>
+    </a>`;
+  }).join('') || '<div class="empty"><div class="empty-icon">&#127959;</div>No sites yet — <a href="new-site.html" style="color:var(--blue)">add your first site</a></div>';
+}
+
+init();
+</script>
+</body>
+</html>

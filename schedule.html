@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Schedule — SiteFlow</title><link rel="stylesheet" href="css/style.css"/></head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title">Schedule</span>
+      <div class="topbar-right"><a href="new-task.html" class="btn-primary">+ New task</a></div>
+    </header>
+    <div id="content">
+      <div class="cal-nav-row">
+        <button class="cal-nav-btn" onclick="chMon(-1)">&#8592; Prev</button>
+        <span id="cal-label"></span>
+        <button class="cal-nav-btn" onclick="chMon(1)">Next &#8594;</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="day-panel" style="margin-top:24px;display:none">
+        <div class="sec-head" id="day-panel-title"></div>
+        <div id="day-task-list"></div>
+        <a id="day-add-link" href="#" class="btn-sec" style="margin-top:10px;font-size:13px">+ Add task for this day</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), selectedDate = null;
+
+async function init() {
+  await loadAllData();
+  initSidebar('schedule');
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-label').textContent = months[calMonth]+' '+calYear;
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = days.map(d=>`<div class="cal-day-label">${d}</div>`).join('');
+  const first=new Date(calYear,calMonth,1).getDay(), dim=new Date(calYear,calMonth+1,0).getDate(), prev=new Date(calYear,calMonth,0).getDate();
+  for(let i=0;i<first;i++) html+=`<div class="cal-cell other-month"><div class="cal-num">${prev-first+1+i}</div></div>`;
+  const now=new Date();
+  for(let d=1;d<=dim;d++){
+    const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT=now.getFullYear()===calYear&&now.getMonth()===calMonth&&now.getDate()===d;
+    const isSel=ds===selectedDate;
+    const dt=tasks.filter(t=>(t.date||'').split('T')[0]===ds);
+    const dots=dt.slice(0,3).map(t=>{const col=t.priority==='critical'?'#E24B4A':t.priority==='high'?'#BA7517':'#185FA5';return`<div class="cal-dot" style="background:${col}20;color:${col}">${t.title}</div>`;}).join('');
+    const extra=dt.length>3?`<div style="font-size:9px;color:var(--text-3)">+${dt.length-3} more</div>`:'';
+    html+=`<div class="cal-cell${isT?' today':''}${isSel?' selected':''}" onclick="selectDay('${ds}')" style="${isSel?'border-color:var(--blue);background:var(--blue-light)':''}"><div class="cal-num">${d}</div>${dots}${extra}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function selectDay(ds){
+  selectedDate=ds;renderCalendar();
+  const dt=tasks.filter(t=>(t.date||'').split('T')[0]===ds);
+  document.getElementById('day-panel-title').textContent=fmtDate(ds)+' — '+dt.length+' task(s)';
+  document.getElementById('day-task-list').innerHTML=dt.length?dt.map(t=>taskCardHTML(t)).join(''):'<div style="font-size:13px;color:var(--text-3);padding:8px 0">No tasks for this day</div>';
+  document.getElementById('day-add-link').href=`new-task.html?date=${ds}`;
+  document.getElementById('day-panel').style.display='block';
+}
+
+function chMon(d){calMonth+=d;if(calMonth>11){calMonth=0;calYear++;}if(calMonth<0){calMonth=11;calYear--;}selectedDate=null;document.getElementById('day-panel').style.display='none';renderCalendar();}
+
+async function handleToggle(id){const t=tasks.find(x=>x.id===id);if(!t)return;await dbUpdateTask(id,{done:!t.done});if(selectedDate)selectDay(selectedDate);renderCalendar();}
+async function handleDeleteTask(id){if(!confirm('Delete this task?'))return;await dbDeleteTask(id);if(selectedDate)selectDay(selectedDate);renderCalendar();}
+function handleEditTask(id){window.location.href=`new-task.html?edit=${id}`;}
+
+init();
+</script>
+</body>
+</html>

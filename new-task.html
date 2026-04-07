@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>All Tasks — SiteFlow</title><link rel="stylesheet" href="css/style.css"/></head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title">All tasks</span>
+      <div class="topbar-right"><a href="new-task.html" class="btn-primary">+ New task</a></div>
+    </header>
+    <div id="content">
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('today',this)">Today</button>
+        <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+        <button class="filter-btn" onclick="setFilter('critical',this)">Critical</button>
+        <button class="filter-btn" onclick="setFilter('high',this)">High priority</button>
+        <button class="filter-btn" onclick="setFilter('inspection',this)">Inspections</button>
+        <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+      </div>
+      <div style="margin-bottom:16px;display:flex;align-items:center;gap:8px">
+        <label style="font-size:12px;color:var(--text-2);font-weight:500">Site:</label>
+        <select id="site-filter" onchange="renderTasks()" style="font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg);color:var(--text-1)">
+          <option value="">All sites</option>
+        </select>
+      </div>
+      <div id="task-list"></div>
+    </div>
+  </div>
+
+  <div id="edit-modal" class="modal-wrap hidden">
+    <div class="modal">
+      <h3>Edit task</h3>
+      <div class="field"><label>Task title</label><input id="e-title"/></div>
+      <div class="form-grid">
+        <div class="field"><label>Date</label><input type="date" id="e-date"/></div>
+        <div class="field"><label>Time</label><input type="time" id="e-time"/></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Priority</label>
+          <select id="e-priority"><option value="critical">Critical</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+        </div>
+        <div class="field"><label>Type</label>
+          <select id="e-type"><option>Inspection</option><option>Safety check</option><option>Survey</option><option>Concrete pour</option><option>Structural</option><option>Meeting</option><option>Report</option><option>Other</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Site</label><select id="e-site"></select></div>
+      <div class="field"><label>Notes</label><textarea id="e-notes"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('edit-modal')">Cancel</button>
+        <button class="btn-primary" onclick="saveEdit()">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+let currentFilter = 'all';
+let editId = null;
+
+async function init() {
+  await loadAllData();
+  initSidebar('tasks');
+  const sf = document.getElementById('site-filter');
+  sites.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sf.appendChild(o); });
+  renderTasks();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function renderTasks() {
+  const siteF = document.getElementById('site-filter').value;
+  let list = tasks.filter(t => {
+    const d = (t.date||'').split('T')[0];
+    if (currentFilter === 'today')      return d === TODAY && !t.done;
+    if (currentFilter === 'pending')    return !t.done;
+    if (currentFilter === 'done')       return t.done;
+    if (currentFilter === 'critical')   return t.priority === 'critical' && !t.done;
+    if (currentFilter === 'high')       return t.priority === 'high' && !t.done;
+    if (currentFilter === 'inspection') return t.type === 'Inspection' && !t.done;
+    return true;
+  });
+  if (siteF) list = list.filter(t => t.site_id === siteF);
+  document.getElementById('task-list').innerHTML = list.length
+    ? list.map(t => taskCardHTML(t)).join('')
+    : `<div class="empty"><div class="empty-icon">&#10003;</div>No tasks match<br><a href="new-task.html" style="color:var(--blue)">+ Add task</a></div>`;
+}
+
+async function handleToggle(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  await dbUpdateTask(id, { done: !t.done });
+  renderTasks();
+  initSidebar('tasks');
+}
+
+async function handleDeleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await dbDeleteTask(id);
+  renderTasks();
+  initSidebar('tasks');
+}
+
+function handleEditTask(id) {
+  editId = id;
+  const t = tasks.find(x => x.id === id);
+  document.getElementById('e-title').value    = t.title;
+  document.getElementById('e-date').value     = (t.date||'').split('T')[0];
+  document.getElementById('e-time').value     = t.time || '';
+  document.getElementById('e-priority').value = t.priority;
+  document.getElementById('e-type').value     = t.type;
+  document.getElementById('e-notes').value    = t.notes || '';
+  const sel = document.getElementById('e-site');
+  sel.innerHTML = sites.map(s => `<option value="${s.id}"${s.id===t.site_id?' selected':''}>${s.name}</option>`).join('');
+  openModal('edit-modal');
+}
+
+async function saveEdit() {
+  const t = tasks.find(x => x.id === editId);
+  if (!t) return;
+  const site = sites.find(s => s.id === document.getElementById('e-site').value);
+  await dbUpdateTask(editId, {
+    title:     document.getElementById('e-title').value.trim() || t.title,
+    date:      document.getElementById('e-date').value,
+    time:      document.getElementById('e-time').value,
+    priority:  document.getElementById('e-priority').value,
+    type:      document.getElementById('e-type').value,
+    site_id:   site?.id,
+    site_name: site?.name,
+    notes:     document.getElementById('e-notes').value,
+  });
+  closeModal('edit-modal');
+  renderTasks();
+}
+
+init();
+</script>
+</body>
+</html>

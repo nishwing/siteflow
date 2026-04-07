@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteFlow — Civil Engineering Manager</title>
+  <style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --blue:       #185FA5;
+  --blue-light: #E6F1FB;
+  --blue-dark:  #0C447C;
+  --teal:       #0F6E56;
+  --teal-light: #E1F5EE;
+  --teal-mid:   #1D9E75;
+  --amber:      #854F0B;
+  --amber-light:#FAEEDA;
+  --amber-mid:  #BA7517;
+  --coral:      #993C1D;
+  --coral-light:#FAECE7;
+  --coral-mid:  #D85A30;
+  --purple:     #534AB7;
+  --purple-light:#EEEDFE;
+  --purple-mid: #7F77DD;
+  --red:        #A32D2D;
+  --red-light:  #FCEBEB;
+  --green:      #3B6D11;
+  --green-light:#EAF3DE;
+  --gray-bg:    #F5F5F3;
+  --gray-border:#E0DED8;
+  --gray-border-hover:#C8C6BF;
+  --text-primary:   #1A1A18;
+  --text-secondary: #6B6A65;
+  --text-tertiary:  #9E9C96;
+  --bg-primary:     #FFFFFF;
+  --bg-secondary:   #F5F5F3;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --sidebar-w: 232px;
+  --topbar-h:  54px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--gray-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== Layout ===== */
+#app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== Sidebar ===== */
+#sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--gray-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 100vh;
+}
+
+.brand {
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--gray-border);
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+.brand-name span { color: var(--blue); }
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.nav-section { padding: 10px 0; }
+.sites-nav { flex: 1; overflow-y: auto; }
+.nav-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  padding: 0 16px 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.12s;
+}
+.nav-item:hover {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.nav-item.active {
+  color: var(--blue);
+  background: var(--bg-primary);
+  border-left-color: var(--blue);
+  font-weight: 500;
+}
+.nav-icon { font-size: 13px; width: 16px; text-align: center; }
+.site-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+.site-badge {
+  margin-left: auto;
+  font-size: 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--gray-border);
+  border-radius: 8px;
+  padding: 1px 6px;
+  color: var(--text-tertiary);
+}
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--gray-border);
+}
+
+/* ===== Main ===== */
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--bg-primary);
+}
+
+#topbar {
+  height: var(--topbar-h);
+  border-bottom: 1px solid var(--gray-border);
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  justify-content: space-between;
+  flex-shrink: 0;
+  background: var(--bg-primary);
+}
+.page-title { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+.topbar-right { display: flex; gap: 8px; }
+
+#content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px;
+  background: var(--bg-primary);
+}
+
+/* ===== Buttons ===== */
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.12s;
+}
+.btn-primary:hover { background: var(--blue-dark); }
+
+.btn-sec {
+  background: none;
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 7px 13px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.12s;
+}
+.btn-sec:hover { background: var(--bg-secondary); border-color: var(--gray-border-hover); }
+
+.btn-cancel {
+  background: none;
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.full-width { width: 100%; }
+
+/* ===== Stats ===== */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  border: 1px solid var(--gray-border);
+}
+.stat-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px; }
+.stat-val { font-size: 24px; font-weight: 600; color: var(--text-primary); }
+.stat-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* ===== Section Heading ===== */
+.sec-head {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin: 14px 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ===== Sites Grid ===== */
+.sites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.site-card {
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-lg);
+  padding: 15px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  background: var(--bg-primary);
+}
+.site-card:hover {
+  border-color: var(--blue);
+  box-shadow: 0 1px 6px rgba(24,95,165,0.08);
+}
+.site-icon-sm {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+
+/* ===== Tags ===== */
+.tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-weight: 500;
+  display: inline-block;
+}
+.tag-critical { background: var(--red-light); color: var(--red); }
+.tag-high     { background: var(--amber-light); color: var(--amber); }
+.tag-normal   { background: var(--blue-light); color: var(--blue); }
+.tag-low      { background: var(--green-light); color: var(--green); }
+.tag-site     { background: var(--blue-light); color: var(--blue-dark); }
+.tag-type     { background: #F1EFE8; color: #5F5E5A; }
+.tag-visit    { background: var(--teal-light); color: var(--teal); }
+
+/* ===== Progress Bar ===== */
+.progress-bar {
+  height: 4px;
+  background: var(--bg-secondary);
+  border-radius: 2px;
+  margin: 8px 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--gray-border);
+}
+.progress-fill { height: 100%; border-radius: 2px; }
+
+/* ===== Filter Bar ===== */
+.filter-bar { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.filter-btn {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--gray-border);
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  transition: all 0.12s;
+}
+.filter-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.filter-btn:hover:not(.active) { border-color: var(--gray-border-hover); color: var(--text-primary); }
+
+/* ===== Task Cards ===== */
+.task-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  margin-bottom: 7px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  transition: border-color 0.12s;
+}
+.task-card:hover { border-color: var(--gray-border-hover); }
+.task-check {
+  width: 17px; height: 17px;
+  border-radius: 4px;
+  border: 1.5px solid var(--gray-border-hover);
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  transition: all 0.15s;
+  color: transparent;
+}
+.task-check:hover { border-color: var(--blue); }
+.task-check.done { background: var(--blue); border-color: var(--blue); color: #fff; }
+.task-info { flex: 1; min-width: 0; }
+.task-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+.task-title.done { text-decoration: line-through; color: var(--text-tertiary); }
+.task-meta { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.task-date { font-size: 11px; color: var(--text-tertiary); }
+.task-actions { display: flex; gap: 3px; opacity: 0; transition: opacity 0.12s; }
+.task-card:hover .task-actions { opacity: 1; }
+.act-btn {
+  background: none; border: none; cursor: pointer;
+  padding: 3px 6px; border-radius: var(--radius-sm);
+  color: var(--text-tertiary); font-size: 12px;
+}
+.act-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+/* ===== Calendar ===== */
+.cal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+}
+.cal-nav {
+  background: none;
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.cal-nav:hover { background: var(--bg-secondary); }
+#cal-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-day-label {
+  text-align: center; font-size: 11px; color: var(--text-tertiary);
+  padding: 4px 0; font-weight: 500;
+}
+.cal-cell {
+  min-height: 70px;
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 5px 6px;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.cal-cell:hover { border-color: var(--blue); }
+.cal-cell.today { border-color: var(--blue); background: var(--blue-light); }
+.cal-cell.other-month .cal-date { color: var(--text-tertiary); }
+.cal-date { font-size: 11px; font-weight: 500; color: var(--text-primary); margin-bottom: 3px; }
+.cal-cell.today .cal-date { color: var(--blue); }
+.cal-dot {
+  font-size: 10px; padding: 1px 4px;
+  border-radius: 4px; margin-bottom: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ===== Reminders ===== */
+.rem-card {
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-primary);
+}
+.rem-time { font-size: 14px; font-weight: 600; color: var(--blue); min-width: 46px; text-align: center; }
+.rem-ampm { font-size: 10px; color: var(--text-tertiary); text-align: center; }
+.vsep { width: 1px; height: 32px; background: var(--gray-border); flex-shrink: 0; }
+.rem-info { flex: 1; min-width: 0; }
+.rem-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.rem-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* ===== Visit Banner ===== */
+.visit-banner {
+  background: var(--teal-light);
+  border: 1px solid #5DCAA5;
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.visit-icon {
+  width: 22px; height: 22px;
+  background: var(--teal-mid); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; flex-shrink: 0;
+}
+.visit-label { font-size: 12px; font-weight: 500; color: var(--teal); }
+.visit-sub { font-size: 10px; color: var(--teal); opacity: 0.8; margin-top: 1px; }
+.visit-time { font-size: 13px; font-weight: 600; color: var(--teal); margin-left: auto; white-space: nowrap; }
+
+/* ===== Site Detail Tabs ===== */
+.tab-row {
+  display: flex;
+  border-bottom: 1px solid var(--gray-border);
+  margin-bottom: 16px;
+}
+.tab-btn {
+  padding: 9px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  margin-bottom: -1px;
+  transition: all 0.12s;
+}
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+
+/* ===== Meeting Cards ===== */
+.meeting-card {
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  margin-bottom: 8px;
+  background: var(--bg-primary);
+}
+.meeting-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.meeting-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.meeting-dt { font-size: 11px; color: var(--blue); font-weight: 500; white-space: nowrap; }
+.meeting-notes {
+  font-size: 12px; color: var(--text-secondary); line-height: 1.6;
+  border-top: 1px solid var(--gray-border); padding-top: 8px;
+  white-space: pre-wrap;
+}
+
+/* ===== Modals ===== */
+.modal-wrap {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+}
+.modal {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  width: 400px;
+  max-width: 95vw;
+  border: 1px solid var(--gray-border);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+}
+.modal-title { font-size: 15px; font-weight: 500; margin-bottom: 16px; color: var(--text-primary); }
+.field { margin-bottom: 11px; }
+.field label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  transition: border-color 0.12s;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(24,95,165,0.1);
+}
+.field textarea { resize: vertical; min-height: 70px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ===== Utilities ===== */
+.hidden { display: none !important; }
+.empty {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-tertiary); font-size: 13px;
+}
+.dashed-box {
+  border: 1px dashed var(--gray-border-hover);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gray-border-hover); }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-name">Site<span>Flow</span></div>
+        <div class="brand-sub">Civil engineering manager</div>
+      </div>
+      <nav class="nav-section">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
+          <span class="nav-icon">&#9635;</span> Dashboard
+        </div>
+        <div class="nav-item" id="nav-tasks" onclick="showPage('tasks')">
+          <span class="nav-icon">&#10003;</span> All tasks
+        </div>
+        <div class="nav-item" id="nav-schedule" onclick="showPage('schedule')">
+          <span class="nav-icon">&#9638;</span> Schedule
+        </div>
+        <div class="nav-item" id="nav-reminders" onclick="showPage('reminders')">
+          <span class="nav-icon">&#9711;</span> Reminders
+        </div>
+      </nav>
+      <div class="nav-section sites-nav">
+        <div class="nav-label">My sites</div>
+        <div id="sidebar-sites"></div>
+      </div>
+      <div class="sidebar-footer">
+        <button class="btn-sec full-width" onclick="openSiteModal()">+ Add new site</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div id="main">
+      <header id="topbar">
+        <span class="page-title" id="page-title">Dashboard</span>
+        <div class="topbar-right" id="topbar-btns">
+          <button class="btn-sec" onclick="openSiteModal()">+ New site</button>
+          <button class="btn-primary" onclick="openTaskModal()">+ New task</button>
+        </div>
+      </header>
+
+      <div id="content">
+
+        <!-- Dashboard -->
+        <section id="page-dashboard">
+          <div class="stats-row" id="stats-row"></div>
+          <div class="sec-head">Construction sites</div>
+          <div class="sites-grid" id="sites-grid"></div>
+        </section>
+
+        <!-- Tasks -->
+        <section id="page-tasks" class="hidden">
+          <div class="filter-bar">
+            <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+            <button class="filter-btn" onclick="setFilter('today',this)">Today</button>
+            <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+            <button class="filter-btn" onclick="setFilter('critical',this)">Critical</button>
+            <button class="filter-btn" onclick="setFilter('inspection',this)">Inspections</button>
+            <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+          </div>
+          <div id="task-list"></div>
+        </section>
+
+        <!-- Schedule -->
+        <section id="page-schedule" class="hidden">
+          <div class="cal-header">
+            <button class="cal-nav" onclick="chMon(-1)">&#8592;</button>
+            <span id="cal-label"></span>
+            <button class="cal-nav" onclick="chMon(1)">&#8594;</button>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </section>
+
+        <!-- Reminders -->
+        <section id="page-reminders" class="hidden">
+          <div id="reminder-list"></div>
+        </section>
+
+        <!-- Site detail -->
+        <section id="page-site" class="hidden">
+          <div id="site-detail"></div>
+        </section>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Task Modal -->
+  <div id="task-modal-wrap" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="modal-title" id="task-modal-title">New task</div>
+      <div class="field"><label>Task title</label><input id="t-title" placeholder="e.g. Foundation inspection..." /></div>
+      <div class="two-col">
+        <div class="field"><label>Date</label><input type="date" id="t-date" /></div>
+        <div class="field"><label>Time</label><input type="time" id="t-time" /></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label>Priority</label>
+          <select id="t-priority">
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="normal" selected>Normal</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="field"><label>Type</label>
+          <select id="t-type">
+            <option>Inspection</option><option>Safety check</option><option>Survey</option>
+            <option>Concrete pour</option><option>Structural</option><option>Meeting</option>
+            <option>Report</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Site</label><select id="t-site"></select></div>
+      <div class="field"><label>Notes</label><textarea id="t-notes" placeholder="Additional details..."></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeTaskModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveTask()">Save task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Modal -->
+  <div id="site-modal-wrap" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="modal-title">New construction site</div>
+      <div class="field"><label>Site name</label><input id="s-name" placeholder="e.g. Al Reem Bridge" /></div>
+      <div class="field"><label>Location</label><input id="s-loc" placeholder="City or address" /></div>
+      <div class="two-col">
+        <div class="field"><label>Status</label>
+          <select id="s-status">
+            <option value="Planning">Planning</option>
+            <option value="Active" selected>Active</option>
+            <option value="On hold">On hold</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div class="field"><label>Progress %</label><input type="number" id="s-progress" min="0" max="100" value="0" /></div>
+      </div>
+      <div class="field"><label>Daily site visit time</label><input type="time" id="s-visit" /></div>
+      <div class="field"><label>Color</label>
+        <select id="s-color">
+          <option value="blue">Blue</option><option value="teal">Teal</option>
+          <option value="amber">Amber</option><option value="coral">Coral</option>
+          <option value="purple">Purple</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeSiteModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveSite()">Add site</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meeting Modal -->
+  <div id="meeting-modal-wrap" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="modal-title">Add meeting note</div>
+      <div class="field"><label>Meeting title</label><input id="m-title" placeholder="e.g. Weekly site review..." /></div>
+      <div class="two-col">
+        <div class="field"><label>Date</label><input type="date" id="m-date" /></div>
+        <div class="field"><label>Time</label><input type="time" id="m-time" /></div>
+      </div>
+      <div class="field"><label>Attendees</label><input id="m-attendees" placeholder="e.g. Engineer, Contractor, Client" /></div>
+      <div class="field"><label>Meeting points / notes</label>
+        <textarea id="m-notes" style="min-height:100px" placeholder="- Point 1&#10;- Point 2&#10;- Action items..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeMeetingModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveMeeting()">Save meeting</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visit Modal -->
+  <div id="visit-modal-wrap" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="modal-title" id="visit-modal-title">Daily visit time</div>
+      <div class="field"><label>Visit time (daily)</label><input type="time" id="v-time" /></div>
+      <div class="field"><label>Visit checklist / notes</label>
+        <textarea id="v-notes" style="min-height:80px" placeholder="What to check on each visit..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeVisitModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveVisit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  
+  
+  
+  
+  
+<script>
+// ===== Color map =====
+const CM = {
+  blue:   { bg: '#E6F1FB', text: '#185FA5', fill: '#185FA5' },
+  teal:   { bg: '#E1F5EE', text: '#0F6E56', fill: '#1D9E75' },
+  amber:  { bg: '#FAEEDA', text: '#854F0B', fill: '#BA7517' },
+  coral:  { bg: '#FAECE7', text: '#993C1D', fill: '#D85A30' },
+  purple: { bg: '#EEEDFE', text: '#534AB7', fill: '#7F77DD' },
+};
+
+// ===== App state =====
+const TODAY = new Date().toISOString().split('T')[0];
+
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let currentFilter  = 'all';
+let currentPage    = 'dashboard';
+let activeSiteId   = null;
+let meetingSiteId  = null;
+let visitSiteId    = null;
+let editTaskId     = null;
+
+let sites = [
+  { id: 1, name: 'Al Reef Bridge',       loc: 'Abu Dhabi', status: 'Active',   progress: 62, color: 'blue',   visitTime: '07:30', visitNotes: 'Check rebar and formwork' },
+  { id: 2, name: 'Corniche Tower',        loc: 'Dubai',     status: 'Active',   progress: 38, color: 'teal',   visitTime: '08:00', visitNotes: '' },
+  { id: 3, name: 'Desert Highway Ext.',   loc: 'Al Ain',    status: 'Planning', progress: 10, color: 'amber',  visitTime: '',      visitNotes: '' },
+  { id: 4, name: 'Marina Seawall',        loc: 'Ajman',     status: 'On hold',  progress: 45, color: 'coral',  visitTime: '09:00', visitNotes: 'Check seawall joints' },
+];
+
+let tasks = [
+  { id: 1, title: 'Foundation crack inspection', date: TODAY, time: '09:00', priority: 'critical', type: 'Inspection',    site: 'Al Reef Bridge',     notes: 'Check grid B4-B7',           done: false },
+  { id: 2, title: 'Rebar placement review',      date: TODAY, time: '11:30', priority: 'high',     type: 'Structural',    site: 'Corniche Tower',      notes: '',                            done: false },
+  { id: 3, title: 'Site safety walkthrough',     date: TODAY, time: '08:00', priority: 'high',     type: 'Safety check',  site: 'Al Reef Bridge',     notes: 'Monthly check',              done: true  },
+  { id: 4, title: 'Soil survey — zone C',        date: addDays(2), time: '', priority: 'normal',   type: 'Survey',        site: 'Desert Highway Ext.',notes: '',                            done: false },
+  { id: 5, title: 'Concrete pour — deck slab',   date: addDays(3), time: '07:00', priority: 'critical', type: 'Concrete pour', site: 'Al Reef Bridge', notes: 'Ready mix order confirmed', done: false },
+  { id: 6, title: 'Client progress meeting',     date: addDays(1), time: '14:00', priority: 'normal', type: 'Meeting',    site: 'Corniche Tower',     notes: 'Bring updated drawings',     done: false },
+];
+
+let meetings = [
+  {
+    id: 1, siteId: 1,
+    title: 'Weekly site review',
+    date: TODAY, time: '10:00',
+    attendees: 'Site Engineer, Contractor, QC Manager',
+    notes: '- Review formwork progress\n- Discuss rebar delivery delay\n- Action: Contractor to confirm delivery by ' + addDays(2),
+  },
+  {
+    id: 2, siteId: 2,
+    title: 'Client update meeting',
+    date: addDays(-1), time: '14:00',
+    attendees: 'Client, Project Manager, Consultant',
+    notes: '- Presented floor 12-15 progress\n- Client requested additional fire escape review\n- Next meeting: ' + addDays(6),
+  },
+];
+
+function addDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString().split('T')[0];
+}
+</script>
+<script>
+// ===== Formatters =====
+function fmtDate(s) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(m) - 1] + ' ' + parseInt(d);
+}
+
+function fmtTime(s) {
+  if (!s) return '';
+  const [h, m] = s.split(':');
+  const hr = parseInt(h);
+  return (hr % 12 || 12) + ':' + m + ' ' + (hr >= 12 ? 'PM' : 'AM');
+}
+
+// ===== Task card HTML builder =====
+function taskCardHTML(t) {
+  const pm = { critical: 'tag-critical', high: 'tag-high', normal: 'tag-normal', low: 'tag-low' };
+  return `
+    <div class="task-card">
+      <div class="task-check ${t.done ? 'done' : ''}" onclick="toggleDone(${t.id})">${t.done ? '&#10003;' : ''}</div>
+      <div class="task-info">
+        <div class="task-title ${t.done ? 'done' : ''}">${t.title}</div>
+        <div class="task-meta">
+          <span class="tag ${pm[t.priority]}">${t.priority}</span>
+          <span class="tag tag-type">${t.type}</span>
+          <span class="tag tag-site">${t.site}</span>
+          ${t.date ? `<span class="task-date">${fmtDate(t.date)}${t.time ? ' &middot; ' + fmtTime(t.time) : ''}</span>` : ''}
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="act-btn" onclick="editTask(${t.id})" title="Edit">&#9998;</button>
+        <button class="act-btn" onclick="deleteTask(${t.id})" style="color:#A32D2D" title="Delete">&#10005;</button>
+      </div>
+    </div>`;
+}
+
+// ===== Sidebar sites =====
+function renderSidebarSites() {
+  document.getElementById('sidebar-sites').innerHTML = sites.map(s => {
+    const c = CM[s.color];
+    const cnt = tasks.filter(t => t.site === s.name && !t.done).length;
+    return `
+      <div class="nav-item" data-site="${s.id}" onclick="showPage('site', ${s.id})">
+        <span class="site-dot" style="background:${c.fill}"></span>
+        ${s.name}
+        <span class="site-badge">${cnt}</span>
+      </div>`;
+  }).join('');
+}
+</script>
+<script>
+// ===== Dashboard =====
+function renderDashboard() {
+  const tot  = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const crit = tasks.filter(t => t.priority === 'critical' && !t.done).length;
+  const tod  = tasks.filter(t => t.date === TODAY && !t.done).length;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total tasks</div>
+      <div class="stat-val">${tot}</div>
+      <div class="stat-sub">${done} completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active sites</div>
+      <div class="stat-val">${sites.filter(s => s.status === 'Active').length}</div>
+      <div class="stat-sub">of ${sites.length} total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Due today</div>
+      <div class="stat-val">${tod}</div>
+      <div class="stat-sub">tasks pending</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Critical</div>
+      <div class="stat-val" style="color:#A32D2D">${crit}</div>
+      <div class="stat-sub">need attention</div>
+    </div>`;
+
+  document.getElementById('sites-grid').innerHTML = sites.map(s => {
+    const c   = CM[s.color];
+    const cnt = tasks.filter(t => t.site === s.name && !t.done).length;
+    const visitHtml = s.visitTime
+      ? `<span class="tag tag-visit">Visit ${fmtTime(s.visitTime)}</span>`
+      : '';
+    return `
+      <div class="site-card" onclick="showPage('site', ${s.id})">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <div class="site-icon-sm" style="background:${c.bg};color:${c.text}">&#9635;</div>
+          <div>
+            <div style="font-size:13px;font-weight:500;color:var(--text-primary)">${s.name}</div>
+            <div style="font-size:11px;color:var(--text-tertiary)">${s.loc}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="tag" style="background:${c.bg};color:${c.text}">${s.status}</span>
+          <span class="tag tag-type">${cnt} open tasks</span>
+          ${visitHtml}
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${s.progress}%;background:${c.fill}"></div></div>
+        <div style="font-size:11px;color:var(--text-tertiary)">${s.progress}% complete</div>
+      </div>`;
+  }).join('');
+}
+
+// ===== Tasks =====
+function renderTasks() {
+  const list = tasks.filter(t => {
+    if (currentFilter === 'today')      return t.date === TODAY && !t.done;
+    if (currentFilter === 'pending')    return !t.done;
+    if (currentFilter === 'done')       return t.done;
+    if (currentFilter === 'critical')   return t.priority === 'critical' && !t.done;
+    if (currentFilter === 'inspection') return t.type === 'Inspection' && !t.done;
+    return true;
+  });
+  document.getElementById('task-list').innerHTML = list.length
+    ? list.map(t => taskCardHTML(t)).join('')
+    : '<div class="empty">No tasks match this filter</div>';
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function toggleDone(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t) t.done = !t.done;
+  if (currentPage === 'tasks') renderTasks();
+  else if (currentPage === 'site') renderSiteDetail(activeSiteId);
+  renderSidebarSites();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  if (currentPage === 'tasks') renderTasks();
+  else if (currentPage === 'site') renderSiteDetail(activeSiteId);
+  renderSidebarSites();
+  renderDashboard();
+}
+
+// ===== Calendar =====
+function renderCalendar() {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-label').textContent = months[calMonth] + ' ' + calYear;
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = days.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const dim   = new Date(calYear, calMonth + 1, 0).getDate();
+  const prev  = new Date(calYear, calMonth, 0).getDate();
+  for (let i = 0; i < first; i++) {
+    html += `<div class="cal-cell other-month"><div class="cal-date">${prev - first + 1 + i}</div></div>`;
+  }
+  const now = new Date();
+  for (let d = 1; d <= dim; d++) {
+    const ds  = `${calYear}-${String(calMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT = now.getFullYear() === calYear && now.getMonth() === calMonth && now.getDate() === d;
+    const dt  = tasks.filter(t => t.date === ds);
+    const dots = dt.slice(0, 2).map(t => {
+      const col = t.priority === 'critical' ? '#E24B4A' : t.priority === 'high' ? '#BA7517' : '#185FA5';
+      return `<div class="cal-dot" style="background:${col}20;color:${col}">${t.title}</div>`;
+    }).join('');
+    html += `<div class="cal-cell${isT ? ' today' : ''}" onclick="openTaskModal('${ds}')">
+      <div class="cal-date">${d}</div>${dots}
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function chMon(d) {
+  calMonth += d;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+// ===== Reminders =====
+function renderReminders() {
+  const timed  = tasks.filter(t => t.time && !t.done).sort((a,b) => (a.date+a.time) < (b.date+b.time) ? -1 : 1);
+  const visits = sites.filter(s => s.visitTime).sort((a,b) => a.visitTime < b.visitTime ? -1 : 1);
+  const pm     = { critical:'tag-critical', high:'tag-high', normal:'tag-normal', low:'tag-low' };
+  let html = '';
+
+  if (visits.length) {
+    html += `<div class="sec-head">Daily site visits</div>`;
+    html += visits.map(s => {
+      const c = CM[s.color];
+      return `
+        <div class="rem-card" style="border-left:3px solid ${c.fill}">
+          <div>
+            <div class="rem-time">${fmtTime(s.visitTime)}</div>
+            <div class="rem-ampm">daily</div>
+          </div>
+          <div class="vsep"></div>
+          <div class="rem-info">
+            <div class="rem-title">${s.name}</div>
+            <div class="rem-sub">${s.loc}${s.visitNotes ? ' &middot; ' + s.visitNotes : ''}</div>
+          </div>
+          <span class="tag" style="background:${c.bg};color:${c.text}">${s.status}</span>
+          <button class="btn-sec" style="font-size:11px;padding:4px 9px" onclick="openVisitModal(${s.id})">Edit</button>
+        </div>`;
+    }).join('');
+  }
+
+  if (timed.length) {
+    html += `<div class="sec-head" style="margin-top:${visits.length ? '20px' : '0'}">Scheduled tasks &amp; inspections</div>`;
+    html += timed.map(t => {
+      const [h, m] = t.time.split(':');
+      const hr = parseInt(h);
+      const ampm = hr >= 12 ? 'PM' : 'AM';
+      const h12  = hr % 12 || 12;
+      return `
+        <div class="rem-card">
+          <div>
+            <div class="rem-time">${h12}:${m}</div>
+            <div class="rem-ampm">${ampm}</div>
+          </div>
+          <div class="vsep"></div>
+          <div class="rem-info">
+            <div class="rem-title">${t.title}</div>
+            <div class="rem-sub">${fmtDate(t.date)} &middot; ${t.site} &middot; ${t.type}</div>
+          </div>
+          <span class="tag ${pm[t.priority]}">${t.priority}</span>
+        </div>`;
+    }).join('');
+  }
+
+  if (!visits.length && !timed.length) {
+    html = '<div class="empty">No reminders set yet — add a time to a task or set a daily visit time per site</div>';
+  }
+
+  document.getElementById('reminder-list').innerHTML = html;
+}
+
+// ===== Site Detail =====
+function renderSiteDetail(sid) {
+  const s = sites.find(x => x.id === sid);
+  if (!s) return;
+  const c          = CM[s.color];
+  const siteTasks  = tasks.filter(t => t.site === s.name);
+  const doneCnt    = siteTasks.filter(t => t.done).length;
+  const siteMeetings = meetings.filter(m => m.siteId === sid).sort((a,b) => (b.date+b.time) < (a.date+a.time) ? -1 : 1);
+
+  const visitSection = s.visitTime
+    ? `<div class="visit-banner">
+        <div class="visit-icon">&#9654;</div>
+        <div>
+          <div class="visit-label">Daily site visit</div>
+          ${s.visitNotes ? `<div class="visit-sub">${s.visitNotes}</div>` : ''}
+        </div>
+        <div class="visit-time">${fmtTime(s.visitTime)} daily</div>
+        <button class="btn-sec" style="font-size:12px;padding:5px 10px;margin-left:10px" onclick="openVisitModal(${sid})">Edit</button>
+      </div>`
+    : `<div class="dashed-box">
+        <span style="font-size:13px;color:var(--text-tertiary)">No daily visit time set for this site</span>
+        <button class="btn-sec" style="font-size:12px" onclick="openVisitModal(${sid})">+ Set visit time</button>
+      </div>`;
+
+  document.getElementById('site-detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:15px 16px;border:1px solid var(--gray-border);border-radius:var(--radius-lg)">
+      <div class="site-icon-sm" style="background:${c.bg};color:${c.text};width:40px;height:40px;font-size:18px">&#9635;</div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:500;color:var(--text-primary)">${s.name}</div>
+        <div style="font-size:12px;color:var(--text-tertiary)">${s.loc} &middot; ${s.status}</div>
+        <div class="progress-bar" style="margin-top:9px">
+          <div class="progress-fill" style="width:${s.progress}%;background:${c.fill}"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-tertiary);margin-top:3px">${s.progress}% complete &middot; ${doneCnt}/${siteTasks.length} tasks done</div>
+      </div>
+      <button class="btn-sec" style="font-size:12px" onclick="openVisitModal(${sid})">Edit visit</button>
+    </div>
+
+    ${visitSection}
+
+    <div class="tab-row" id="site-tabs">
+      <button class="tab-btn active" onclick="switchTab('stasks', this)">Tasks (${siteTasks.length})</button>
+      <button class="tab-btn" onclick="switchTab('smeetings', this)">Meetings (${siteMeetings.length})</button>
+    </div>
+
+    <div id="stasks">
+      ${siteTasks.length ? siteTasks.map(t => taskCardHTML(t)).join('') : '<div class="empty">No tasks for this site yet</div>'}
+      <button class="btn-sec" style="margin-top:10px;font-size:13px" onclick="openTaskModalForSite('${s.name}')">+ Add task for this site</button>
+    </div>
+
+    <div id="smeetings" class="hidden">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+        <button class="btn-primary" style="font-size:13px" onclick="openMeetingModal(${sid})">+ Add meeting note</button>
+      </div>
+      ${siteMeetings.length
+        ? siteMeetings.map(m => `
+          <div class="meeting-card">
+            <div class="meeting-head">
+              <div>
+                <div class="meeting-title">${m.title}</div>
+                ${m.attendees ? `<div style="font-size:11px;color:var(--text-tertiary);margin-top:3px">${m.attendees}</div>` : ''}
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div class="meeting-dt">${fmtDate(m.date)}${m.time ? ' &middot; ' + fmtTime(m.time) : ''}</div>
+                <button class="act-btn" style="opacity:1;color:#A32D2D;font-size:11px;margin-top:3px" onclick="deleteMeeting(${m.id})">&#10005; Remove</button>
+              </div>
+            </div>
+            ${m.notes ? `<div class="meeting-notes">${m.notes}</div>` : ''}
+          </div>`).join('')
+        : '<div class="empty">No meeting notes yet &mdash; add your first one above</div>'}
+    </div>`;
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('#site-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('stasks').classList.toggle('hidden', tabId !== 'stasks');
+  document.getElementById('smeetings').classList.toggle('hidden', tabId !== 'smeetings');
+}
+
+function deleteMeeting(id) {
+  meetings = meetings.filter(m => m.id !== id);
+  renderSiteDetail(activeSiteId);
+}
+</script>
+<script>
+// ===== Task Modal =====
+function openTaskModal(date) {
+  editTaskId = null;
+  document.getElementById('t-title').value   = '';
+  document.getElementById('t-date').value    = date || TODAY;
+  document.getElementById('t-time').value    = '';
+  document.getElementById('t-priority').value= 'normal';
+  document.getElementById('t-type').value    = 'Inspection';
+  document.getElementById('t-notes').value   = '';
+  updateSiteSelect('');
+  document.getElementById('task-modal-title').textContent = 'New task';
+  document.getElementById('task-modal-wrap').classList.remove('hidden');
+}
+
+function openTaskModalForSite(siteName) {
+  openTaskModal();
+  updateSiteSelect(siteName);
+}
+
+function editTask(id) {
+  editTaskId = id;
+  const t = tasks.find(x => x.id === id);
+  document.getElementById('t-title').value    = t.title;
+  document.getElementById('t-date').value     = t.date || '';
+  document.getElementById('t-time').value     = t.time || '';
+  document.getElementById('t-priority').value = t.priority;
+  document.getElementById('t-type').value     = t.type;
+  document.getElementById('t-notes').value    = t.notes || '';
+  updateSiteSelect(t.site);
+  document.getElementById('task-modal-title').textContent = 'Edit task';
+  document.getElementById('task-modal-wrap').classList.remove('hidden');
+}
+
+function updateSiteSelect(sel) {
+  const el = document.getElementById('t-site');
+  el.innerHTML = '<option value="All sites">All sites</option>'
+    + sites.map(s => `<option value="${s.name}"${s.name === sel ? ' selected' : ''}>${s.name}</option>`).join('');
+  if (sel) el.value = sel;
+}
+
+function closeTaskModal() {
+  document.getElementById('task-modal-wrap').classList.add('hidden');
+}
+
+function saveTask() {
+  const title = document.getElementById('t-title').value.trim();
+  if (!title) { document.getElementById('t-title').focus(); return; }
+  const data = {
+    title,
+    date:     document.getElementById('t-date').value,
+    time:     document.getElementById('t-time').value,
+    priority: document.getElementById('t-priority').value,
+    type:     document.getElementById('t-type').value,
+    site:     document.getElementById('t-site').value,
+    notes:    document.getElementById('t-notes').value,
+    done:     false,
+  };
+  if (editTaskId) {
+    Object.assign(tasks.find(x => x.id === editTaskId), data);
+  } else {
+    tasks.push({ id: Date.now(), ...data });
+  }
+  closeTaskModal();
+  if (currentPage === 'tasks') renderTasks();
+  else if (currentPage === 'site') renderSiteDetail(activeSiteId);
+  else renderDashboard();
+  renderSidebarSites();
+}
+
+// ===== Site Modal =====
+function openSiteModal() {
+  document.getElementById('s-name').value     = '';
+  document.getElementById('s-loc').value      = '';
+  document.getElementById('s-progress').value = 0;
+  document.getElementById('s-visit').value    = '';
+  document.getElementById('s-status').value   = 'Active';
+  document.getElementById('s-color').value    = 'blue';
+  document.getElementById('site-modal-wrap').classList.remove('hidden');
+}
+
+function closeSiteModal() {
+  document.getElementById('site-modal-wrap').classList.add('hidden');
+}
+
+function saveSite() {
+  const name = document.getElementById('s-name').value.trim();
+  if (!name) { document.getElementById('s-name').focus(); return; }
+  sites.push({
+    id:         Date.now(),
+    name,
+    loc:        document.getElementById('s-loc').value,
+    status:     document.getElementById('s-status').value,
+    progress:   parseInt(document.getElementById('s-progress').value) || 0,
+    color:      document.getElementById('s-color').value,
+    visitTime:  document.getElementById('s-visit').value,
+    visitNotes: '',
+  });
+  closeSiteModal();
+  renderSidebarSites();
+  renderDashboard();
+}
+
+// ===== Meeting Modal =====
+function openMeetingModal(sid) {
+  meetingSiteId = sid;
+  document.getElementById('m-title').value     = '';
+  document.getElementById('m-date').value      = TODAY;
+  document.getElementById('m-time').value      = '';
+  document.getElementById('m-attendees').value = '';
+  document.getElementById('m-notes').value     = '';
+  document.getElementById('meeting-modal-wrap').classList.remove('hidden');
+}
+
+function closeMeetingModal() {
+  document.getElementById('meeting-modal-wrap').classList.add('hidden');
+}
+
+function saveMeeting() {
+  const title = document.getElementById('m-title').value.trim();
+  if (!title) { document.getElementById('m-title').focus(); return; }
+  meetings.push({
+    id:        Date.now(),
+    siteId:    meetingSiteId,
+    title,
+    date:      document.getElementById('m-date').value,
+    time:      document.getElementById('m-time').value,
+    attendees: document.getElementById('m-attendees').value,
+    notes:     document.getElementById('m-notes').value,
+  });
+  closeMeetingModal();
+  renderSiteDetail(activeSiteId);
+}
+
+// ===== Visit Modal =====
+function openVisitModal(sid) {
+  visitSiteId = sid;
+  const s = sites.find(x => x.id === sid);
+  document.getElementById('v-time').value  = s?.visitTime  || '';
+  document.getElementById('v-notes').value = s?.visitNotes || '';
+  document.getElementById('visit-modal-title').textContent = 'Daily visit — ' + (s?.name || '');
+  document.getElementById('visit-modal-wrap').classList.remove('hidden');
+}
+
+function closeVisitModal() {
+  document.getElementById('visit-modal-wrap').classList.add('hidden');
+}
+
+function saveVisit() {
+  const s = sites.find(x => x.id === visitSiteId);
+  if (!s) return;
+  s.visitTime  = document.getElementById('v-time').value;
+  s.visitNotes = document.getElementById('v-notes').value;
+  closeVisitModal();
+  if (currentPage === 'site')      renderSiteDetail(activeSiteId);
+  if (currentPage === 'reminders') renderReminders();
+  renderDashboard();
+  renderSidebarSites();
+}
+
+// ===== Close modals on backdrop click =====
+document.querySelectorAll('.modal-wrap').forEach(wrap => {
+  wrap.addEventListener('click', e => {
+    if (e.target === wrap) wrap.classList.add('hidden');
+  });
+});
+</script>
+<script>
+// ===== Page navigation =====
+function showPage(p, sid) {
+  currentPage = p;
+
+  // Toggle page sections
+  ['dashboard', 'tasks', 'schedule', 'reminders', 'site'].forEach(x => {
+    document.getElementById('page-' + x).classList.toggle('hidden', x !== p);
+  });
+
+  // Nav active states
+  ['dashboard', 'tasks', 'schedule', 'reminders'].forEach(x => {
+    const el = document.getElementById('nav-' + x);
+    if (el) el.classList.toggle('active', x === p);
+  });
+  document.querySelectorAll('.nav-item[data-site]').forEach(el => el.classList.remove('active'));
+
+  // Page title
+  const titles = {
+    dashboard: 'Dashboard',
+    tasks:     'All tasks',
+    schedule:  'Schedule',
+    reminders: 'Reminders',
+  };
+  document.getElementById('page-title').textContent = titles[p] || '';
+
+  // Render the right content
+  if (p === 'dashboard')  renderDashboard();
+  if (p === 'tasks')      renderTasks();
+  if (p === 'schedule')   renderCalendar();
+  if (p === 'reminders')  renderReminders();
+
+  if (p === 'site' && sid) {
+    activeSiteId = sid;
+    const s = sites.find(x => x.id === sid);
+    document.getElementById('page-title').textContent = s ? s.name : 'Site';
+    renderSiteDetail(sid);
+    const navEl = document.querySelector(`.nav-item[data-site="${sid}"]`);
+    if (navEl) navEl.classList.add('active');
+  }
+}
+
+// ===== Keyboard shortcuts =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-wrap').forEach(w => w.classList.add('hidden'));
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+    e.preventDefault();
+    openTaskModal();
+  }
+});
+
+// ===== Init =====
+renderSidebarSites();
+showPage('dashboard');
+</script>
+</body>
+</html>

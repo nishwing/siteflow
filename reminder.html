@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Reminders — SiteFlow</title><link rel="stylesheet" href="css/style.css"/></head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title">Reminders</span>
+      <div class="topbar-right"><a href="new-task.html" class="btn-primary">+ New task</a></div>
+    </header>
+    <div id="content">
+      <p class="page-intro">Daily site visit times and all time-scheduled tasks.</p>
+      <div class="rem-section-title">&#9654; Daily site visits</div>
+      <div id="visits-list"></div>
+      <div class="rem-section-title" style="margin-top:28px">&#9679; Upcoming scheduled tasks</div>
+      <div id="tasks-list"></div>
+    </div>
+  </div>
+  <div id="visit-modal" class="modal-wrap hidden">
+    <div class="modal">
+      <h3 id="visit-modal-title">Daily visit time</h3>
+      <div class="field"><label>Visit time (daily)</label><input type="time" id="v-time"/></div>
+      <div class="field"><label>Checklist / notes</label><textarea id="v-notes" placeholder="- Check formwork&#10;- Safety walkthrough..."></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('visit-modal')">Cancel</button>
+        <button class="btn-primary" onclick="saveVisit()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+let editVisitSiteId = null;
+const pm = { critical:'tag-critical', high:'tag-high', normal:'tag-normal', low:'tag-low' };
+
+async function init() {
+  await loadAllData();
+  initSidebar('reminders');
+
+  const visitsSorted = sites.filter(s => s.visit_time).sort((a,b) => a.visit_time < b.visit_time ? -1 : 1);
+  const visitEl = document.getElementById('visits-list');
+  visitEl.innerHTML = visitsSorted.length
+    ? visitsSorted.map(s => {
+        const c = CM[s.color]||CM.blue;
+        return `<div class="visit-card">
+          <div class="visit-icon">&#9654;</div>
+          <div class="vsep"></div>
+          <div class="rem-time-col"><div class="rem-time">${fmtTime(s.visit_time)}</div><div class="rem-ampm">daily</div></div>
+          <div class="vsep"></div>
+          <div class="rem-info">
+            <div class="rem-title">${s.name}</div>
+            <div class="rem-sub">${s.location||''}${s.visit_notes?' &middot; '+s.visit_notes:''}</div>
+          </div>
+          <span class="tag" style="background:${c.bg};color:${c.text}">${s.status}</span>
+          <button class="btn-sec" style="font-size:12px;padding:5px 10px" onclick="openVisitEdit('${s.id}')">Edit</button>
+        </div>`;
+      }).join('')
+    : `<div class="empty"><div class="empty-icon">&#9711;</div>No daily visit times set — open a site to add one</div>`;
+
+  const noVisit = sites.filter(s => !s.visit_time);
+  if (noVisit.length) {
+    visitEl.innerHTML += `<div style="margin-top:10px;font-size:12px;color:var(--text-3)">Sites without a visit time: ${noVisit.map(s=>`<a href="site.html?id=${s.id}" style="color:var(--blue)">${s.name}</a>`).join(', ')}</div>`;
+  }
+
+  const timed = tasks.filter(t => t.time && !t.done).sort((a,b) => ((a.date||'')+(a.time||'')) < ((b.date||'')+(b.time||'')) ? -1 : 1);
+  const tasksEl = document.getElementById('tasks-list');
+  if (!timed.length) {
+    tasksEl.innerHTML = `<div class="empty"><div class="empty-icon">&#10003;</div>No timed tasks — set a time when creating a task</div>`;
+  } else {
+    const groups = {};
+    timed.forEach(t => { const d=(t.date||'').split('T')[0]; if(!groups[d])groups[d]=[]; groups[d].push(t); });
+    tasksEl.innerHTML = Object.entries(groups).map(([date,ts]) => `
+      <div style="font-size:12px;font-weight:600;color:${date===TODAY?'var(--blue)':'var(--text-2)'};margin:14px 0 8px">${date===TODAY?'Today — ':''}${fmtDate(date)}</div>
+      ${ts.map(t => {
+        const[h,m]=t.time.split(':');const hr=parseInt(h);
+        return `<div class="rem-card">
+          <div class="rem-time-col"><div class="rem-time">${(hr%12||12)}:${m}</div><div class="rem-ampm">${hr>=12?'PM':'AM'}</div></div>
+          <div class="vsep"></div>
+          <div class="rem-info"><div class="rem-title">${t.title}</div><div class="rem-sub">${t.site_name||''} &middot; ${t.type}</div></div>
+          <span class="tag ${pm[t.priority]||'tag-normal'}">${t.priority}</span>
+        </div>`;
+      }).join('')}`).join('');
+  }
+}
+
+function openVisitEdit(sid) {
+  editVisitSiteId = sid;
+  const s = sites.find(x => x.id === sid);
+  document.getElementById('v-time').value  = s?.visit_time  || '';
+  document.getElementById('v-notes').value = s?.visit_notes || '';
+  document.getElementById('visit-modal-title').textContent = 'Daily visit — ' + (s?.name||'');
+  openModal('visit-modal');
+}
+
+async function saveVisit() {
+  await dbUpdateSite(editVisitSiteId, {
+    visit_time:  document.getElementById('v-time').value || null,
+    visit_notes: document.getElementById('v-notes').value || null,
+  });
+  closeModal('visit-modal');
+  window.location.reload();
+}
+
+init();
+</script>
+</body>
+</html>

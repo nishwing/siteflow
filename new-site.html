@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>New Site — SiteFlow</title><link rel="stylesheet" href="css/style.css"/></head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title">New construction site</span>
+      <div class="topbar-right"><a href="index.html" class="btn-sec">&#8592; Back</a></div>
+    </header>
+    <div id="content">
+      <div class="form-card">
+        <h2>Add construction site</h2>
+        <div class="field"><label>Site name *</label><input id="s-name" placeholder="e.g. Al Reem Bridge..."/></div>
+        <div class="form-grid">
+          <div class="field"><label>Location / city</label><input id="s-loc" placeholder="e.g. Abu Dhabi..."/></div>
+          <div class="field"><label>Status</label>
+            <select id="s-status"><option value="Planning">Planning</option><option value="Active" selected>Active</option><option value="On hold">On hold</option><option value="Completed">Completed</option></select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Progress (%)</label><input type="number" id="s-progress" min="0" max="100" value="0"/></div>
+          <div class="field"><label>Color label</label>
+            <select id="s-color"><option value="blue">Blue</option><option value="teal">Teal</option><option value="amber">Amber</option><option value="coral">Coral</option><option value="purple">Purple</option></select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Daily visit time</label><input type="time" id="s-visit"/><div class="field-hint">Appears in Reminders daily</div></div>
+          <div class="field"><label>Visit checklist</label><input id="s-visit-notes" placeholder="What to check each visit..."/></div>
+        </div>
+        <div class="form-actions">
+          <a href="index.html" class="btn-cancel">Cancel</a>
+          <button class="btn-primary" onclick="saveSite()">&#43; Add site</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+async function init() {
+  await loadAllData();
+  initSidebar('dashboard');
+}
+
+async function saveSite() {
+  const name = document.getElementById('s-name').value.trim();
+  if (!name) { document.getElementById('s-name').focus(); return; }
+  await dbAddSite({
+    name,
+    location:    document.getElementById('s-loc').value.trim(),
+    status:      document.getElementById('s-status').value,
+    progress:    Math.min(100, Math.max(0, parseInt(document.getElementById('s-progress').value)||0)),
+    color:       document.getElementById('s-color').value,
+    visit_time:  document.getElementById('s-visit').value || null,
+    visit_notes: document.getElementById('s-visit-notes').value.trim() || null,
+  });
+  window.location.href = 'index.html';
+}
+
+init();
+</script>
+</body>
+</html>

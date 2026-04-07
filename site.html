@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Site — SiteFlow</title><link rel="stylesheet" href="css/style.css"/></head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="brand-name">Site<span>Flow</span></div><div class="brand-sub">Civil engineering manager</div></div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="index.html"     class="nav-item" id="nav-dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="tasks.html"     class="nav-item" id="nav-tasks"><span class="nav-icon">&#10003;</span> All tasks</a>
+      <a href="schedule.html"  class="nav-item" id="nav-schedule"><span class="nav-icon">&#9638;</span> Schedule</a>
+      <a href="reminders.html" class="nav-item" id="nav-reminders"><span class="nav-icon">&#9711;</span> Reminders</a>
+    </nav>
+    <div class="nav-section sites-nav"><div class="nav-label">My sites</div><div id="sidebar-sites"></div></div>
+    <div class="sidebar-footer"><a href="new-site.html" class="btn-sec full-width">+ Add new site</a></div>
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <span class="page-title" id="page-title">Site</span>
+      <div class="topbar-right">
+        <a href="index.html" class="btn-sec">&#8592; Dashboard</a>
+        <button class="btn-primary" id="add-task-btn">+ New task</button>
+      </div>
+    </header>
+    <div id="content">
+      <div id="site-header"></div>
+      <div id="visit-section"></div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('tasks',this)">Tasks (<span id="task-count">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('meetings',this)">Meeting notes (<span id="meeting-count">0</span>)</button>
+      </div>
+      <div id="tab-tasks"><div id="site-tasks"></div></div>
+      <div id="tab-meetings" class="hidden">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+          <button class="btn-primary" onclick="openModal('meeting-modal')">+ Add meeting note</button>
+        </div>
+        <div id="site-meetings"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="visit-modal" class="modal-wrap hidden">
+    <div class="modal">
+      <h3 id="visit-modal-title">Daily visit time</h3>
+      <div class="field"><label>Visit time (daily)</label><input type="time" id="v-time"/><div class="field-hint">Shows in Reminders page</div></div>
+      <div class="field"><label>Checklist / notes</label><textarea id="v-notes" placeholder="- Check formwork&#10;- Inspect rebar&#10;- Safety check..."></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('visit-modal')">Cancel</button>
+        <button class="btn-primary" onclick="saveVisit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="meeting-modal" class="modal-wrap hidden">
+    <div class="modal">
+      <h3>Add meeting note</h3>
+      <div class="field"><label>Meeting title *</label><input id="m-title" placeholder="e.g. Weekly site review..."/></div>
+      <div class="form-grid">
+        <div class="field"><label>Date</label><input type="date" id="m-date"/></div>
+        <div class="field"><label>Time</label><input type="time" id="m-time"/></div>
+      </div>
+      <div class="field"><label>Attendees</label><input id="m-attendees" placeholder="Engineer, Contractor, Client..."/></div>
+      <div class="field"><label>Meeting points / notes</label><textarea id="m-notes" style="min-height:110px" placeholder="- Point 1&#10;- Point 2&#10;- Action items..."></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal('meeting-modal')">Cancel</button>
+        <button class="btn-primary" onclick="saveMeeting()">Save meeting</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const siteId = params.get('id');
+let site;
+const statusTagMap = { Active:'tag-status-active', Planning:'tag-status-planning', 'On hold':'tag-status-hold', Completed:'tag-status-completed' };
+
+async function init() {
+  await loadAllData();
+  site = sites.find(s => s.id === siteId);
+  if (!site) { document.getElementById('content').innerHTML = '<div class="empty">Site not found. <a href="index.html">Dashboard</a></div>'; return; }
+  document.title = site.name + ' — SiteFlow';
+  document.getElementById('page-title').textContent = site.name;
+  document.getElementById('add-task-btn').onclick = () => window.location.href = `new-task.html?site_id=${site.id}`;
+  initSidebar('site-' + siteId);
+  renderHeader(); renderVisitSection(); renderTasks(); renderMeetings();
+  document.getElementById('m-date').value = TODAY;
+  document.getElementById('visit-modal-title').textContent = 'Daily visit — ' + site.name;
+  document.getElementById('v-time').value  = site.visit_time  || '';
+  document.getElementById('v-notes').value = site.visit_notes || '';
+}
+
+function renderHeader() {
+  const c = CM[site.color]||CM.blue;
+  const siteTasks = tasks.filter(t => t.site_id === site.id);
+  const doneCnt   = siteTasks.filter(t => t.done).length;
+  document.getElementById('site-header').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid var(--border);border-radius:var(--r-lg);margin-bottom:18px">
+      <div class="site-icon" style="background:${c.bg};color:${c.text};width:44px;height:44px;font-size:20px;flex-shrink:0">&#9635;</div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:700;color:var(--text-1)">${site.name}</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px">${site.location||''}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <span class="tag ${statusTagMap[site.status]||''}">${site.status}</span>
+          <span class="tag tag-type">${siteTasks.length} tasks · ${doneCnt} done</span>
+        </div>
+        <div class="progress-bar" style="margin-top:10px;max-width:320px"><div class="progress-fill" style="width:${site.progress||0}%;background:${c.fill}"></div></div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:3px">${site.progress||0}% complete</div>
+      </div>
+      <button class="btn-sec" onclick="openModal('visit-modal')">&#9998; Edit visit</button>
+    </div>`;
+}
+
+function renderVisitSection() {
+  const el = document.getElementById('visit-section');
+  el.innerHTML = site.visit_time
+    ? `<div class="visit-banner">
+        <div class="visit-icon">&#9654;</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:var(--teal)">Daily visit — ${fmtTime(site.visit_time)}</div>
+          ${site.visit_notes?`<div style="font-size:11px;color:var(--teal);opacity:.85;margin-top:2px">${site.visit_notes}</div>`:''}
+        </div>
+        <button class="btn-sec" style="font-size:12px;padding:5px 11px" onclick="openModal('visit-modal')">&#9998; Edit</button>
+      </div>`
+    : `<div class="dashed-add"><span>No daily visit time set</span><button class="btn-sec" style="font-size:12px" onclick="openModal('visit-modal')">+ Set visit time</button></div>`;
+}
+
+function renderTasks() {
+  const siteTasks = tasks.filter(t => t.site_id === site.id);
+  document.getElementById('task-count').textContent = siteTasks.length;
+  document.getElementById('site-tasks').innerHTML = siteTasks.length
+    ? siteTasks.map(t => taskCardHTML(t)).join(`<button class="btn-sec" style="margin-top:10px;font-size:13px" onclick="window.location.href='new-task.html?site_id=${site.id}'">+ Add task</button>`).replace(/(<button[^>]+>)[^<]+<\/button>(?![\s\S]*<button)/, '')
+    : `<div class="empty"><div class="empty-icon">&#10003;</div>No tasks yet<br><a href="new-task.html?site_id=${site.id}" style="color:var(--blue)">+ Add first task</a></div>`;
+  // simpler approach:
+  document.getElementById('site-tasks').innerHTML = siteTasks.map(t => taskCardHTML(t)).join('');
+  if (siteTasks.length) {
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn-sec'; addBtn.style.cssText = 'margin-top:10px;font-size:13px';
+    addBtn.textContent = '+ Add task'; addBtn.onclick = () => window.location.href = `new-task.html?site_id=${site.id}`;
+    document.getElementById('site-tasks').appendChild(addBtn);
+  } else {
+    document.getElementById('site-tasks').innerHTML = `<div class="empty"><div class="empty-icon">&#10003;</div>No tasks yet<br><a href="new-task.html?site_id=${site.id}" style="color:var(--blue)">+ Add first task</a></div>`;
+  }
+}
+
+function renderMeetings() {
+  const sm = meetings.filter(m => m.site_id === site.id).sort((a,b) => ((b.date||'')+(b.time||'')) < ((a.date||'')+(a.time||'')) ? -1 : 1);
+  document.getElementById('meeting-count').textContent = sm.length;
+  document.getElementById('site-meetings').innerHTML = sm.length
+    ? sm.map(m => `
+      <div class="meeting-card">
+        <div class="meeting-head">
+          <div>
+            <div class="meeting-title">${m.title}</div>
+            ${m.attendees?`<div class="meeting-attendees">&#128101; ${m.attendees}</div>`:''}
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div class="meeting-dt">&#128197; ${fmtDate(m.date||'')}${m.time?' &middot; '+fmtTime(m.time):''}</div>
+            <button onclick="deleteMtg('${m.id}')" class="act-btn danger" style="opacity:1;margin-top:4px;font-size:12px">&#10005; Remove</button>
+          </div>
+        </div>
+        ${m.notes?`<div class="meeting-notes">${m.notes}</div>`:''}
+      </div>`).join('')
+    : `<div class="empty"><div class="empty-icon">&#128196;</div>No meeting notes yet</div>`;
+}
+
+async function handleToggle(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  await dbUpdateTask(id, { done: !t.done });
+  renderTasks();
+}
+
+async function handleDeleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await dbDeleteTask(id); renderTasks();
+}
+
+function handleEditTask(id) { window.location.href = `new-task.html?edit=${id}`; }
+
+async function saveVisit() {
+  const data = { visit_time: document.getElementById('v-time').value || null, visit_notes: document.getElementById('v-notes').value || null };
+  await dbUpdateSite(siteId, data);
+  site.visit_time  = data.visit_time;
+  site.visit_notes = data.visit_notes;
+  closeModal('visit-modal'); renderVisitSection();
+}
+
+async function saveMeeting() {
+  const title = document.getElementById('m-title').value.trim();
+  if (!title) { document.getElementById('m-title').focus(); return; }
+  await dbAddMeeting({
+    site_id:   siteId,
+    title,
+    date:      document.getElementById('m-date').value || null,
+    time:      document.getElementById('m-time').value || null,
+    attendees: document.getElementById('m-attendees').value || null,
+    notes:     document.getElementById('m-notes').value || null,
+  });
+  closeModal('meeting-modal');
+  document.getElementById('m-title').value = '';
+  document.getElementById('m-notes').value = '';
+  renderMeetings();
+}
+
+async function deleteMtg(id) {
+  if (!confirm('Delete this meeting note?')) return;
+  await dbDeleteMeeting(id); renderMeetings();
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-tasks').classList.toggle('hidden', tab !== 'tasks');
+  document.getElementById('tab-meetings').classList.toggle('hidden', tab !== 'meetings');
+}
+
+init();
+</script>
+</body>
+</html>
